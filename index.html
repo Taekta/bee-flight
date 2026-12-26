@@ -49,6 +49,8 @@
     #beePollen { position: fixed; top: calc(10px + env(safe-area-inset-top)); left: max(12px, env(safe-area-inset-left)); z-index: 50; min-width: 116px; max-width: calc(100vw - 24px); padding: 7px 10px; pointer-events: none; font-size: 12px; line-height: 1.4; font-variant-numeric: tabular-nums; }
     #beePollen:not([hidden]) { display: grid; gap: 4px; }
     #beePollenStatus { font-weight: 600; }
+    /* FPS counter, on from the start (owner 2026-12-26 'add FPS counter overlay to both by default') */
+    #fps { position: fixed; top: calc(10px + env(safe-area-inset-top)); right: max(12px, env(safe-area-inset-right)); z-index: 49; min-width: 74px; padding: 7px 10px; text-align: center; pointer-events: none; font-size: 13px; font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; }
     #beePollenProgress { width: 100%; height: 5px; accent-color: var(--accent); }
     #beePollenFlower { color: var(--muted); }
     body[data-focusbox="true"] #beePollen, body[data-look="true"] #beePollen { display: none; }
@@ -81,7 +83,7 @@
     @keyframes focusTap { from { opacity: 1; transform: scale(0.6); } to { opacity: 0; transform: scale(1); } }
     @media (prefers-reduced-motion: reduce) { #focusRing[data-on="true"] { animation: none; } }
   </style>
-  <script type="module" crossorigin src="./assets/bee-CZlUwzbF.js"></script>
+  <script type="module" crossorigin src="./assets/bee-DAc-_3Av.js"></script>
 </head>
 <!-- Bee Flight: the Meadow Generator page in bee mode (owner 2026-12-03 'become a bee, like flight control, and fly low, above flowers'). Same code: src/demo/generator.ts. -->
 <body data-mode="bee">
@@ -91,6 +93,7 @@
     <progress id="beePollenProgress" max="10" value="0" aria-label="Flower types collected"></progress>
     <div id="beePollenFlower" hidden></div>
   </div>
+  <output id="fps" class="box" aria-live="off" aria-label="Frames per second">-- FPS</output>
   <button id="hideBtn" type="button">Show</button>
   <!-- Keep the focus controls beside the view where the player can pick a target. -->
   <div id="focusBox" class="box">
