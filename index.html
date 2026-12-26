@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <title>Bee Flight</title>
+  <link rel="icon" href="data:,">
+  <style>
+    /* Owner 2026-12-03 'UI looks bad', then picked layout C from ui-options/index.html ('Build C'): one bottom bar where every
+       button shows its name; New meadow and the rest sit behind Menu. The owner's own look: light grey, graphite for what is
+       picked and the one main button, Plus Jakarta Sans, 12 px panels and 8 px buttons, soft shadow, no edge lines. */
+    @font-face { font-family: "Plus Jakarta Sans"; src: url("fonts/LDIoaomQNQcsA88c7O9yZ4KMCoOg4Ko20yw.woff2") format("woff2"); font-weight: 200 800; font-display: swap; }
+    :root { --panel: #cfd0d0; --cell: #dddede; --ink: #232427; --muted: #4a4c51; --accent: #3b3d41; --shadow: 0 6px 20px rgba(20,22,26,.24); }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body { height: 100%; overflow: hidden; background: #b4b5b6; color: var(--ink); font: 500 15px/1.4 "Plus Jakarta Sans", system-ui, sans-serif; -webkit-font-smoothing: antialiased; }
+    #view { position: fixed; inset: 0; touch-action: none; }
+    #view canvas { display: block; width: 100%; height: 100%; }
+    button { font: inherit; color: var(--ink); background: var(--cell); border: 0; border-radius: 8px; padding: 0 12px; min-height: 44px; cursor: pointer; white-space: nowrap; touch-action: manipulation; -webkit-tap-highlight-color: transparent; user-select: none; }
+    @media (hover: hover) { button:hover { background: #e9eaea; } }
+    button:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+    button[aria-pressed="true"], button[aria-pressed="true"]:hover { background: var(--accent); color: #fff; font-weight: 600; }
+    svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 1.65; stroke-linecap: round; stroke-linejoin: round; flex: none; }
+    .box { background: var(--panel); border-radius: 12px; box-shadow: var(--shadow); }
+    /* the bar */
+    #beeCtl { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(10px + env(safe-area-inset-bottom)); width: min(440px, calc(100vw - 16px)); z-index: 50; display: flex; gap: 6px; padding: 6px; }
+    #beeCtl button { flex: 1; min-width: 0; height: 56px; padding: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; font-size: 12px; background: transparent; touch-action: none; }
+    @media (hover: hover) { #beeCtl button:hover { background: var(--cell); } }
+    #beeCtl button[aria-pressed="true"], #beeCtl button[aria-expanded="true"] { background: var(--cell); color: var(--ink); box-shadow: inset 0 0 0 2px var(--accent); }
+    #beeCtl #beeLand, #beeCtl #beeLand:hover { background: var(--accent); color: #fff; font-weight: 600; }
+    #beeLand[data-miss="true"] { box-shadow: 0 0 0 3px var(--accent); opacity: .6; }
+    #beeLand .up, #beeLand[data-state="fly"] .down, #beePause .go, #beePause[aria-pressed="true"] .stop { display: none; }
+    #beeLand[data-state="fly"] .up, #beePause[aria-pressed="true"] .go { display: block; }
+    body[data-sheet="true"] #beeCtl { display: none; }
+    /* Menu: a sheet that slides up from the bottom */
+    #dock { position: fixed; left: 50%; transform: translateX(-50%); bottom: 0; width: min(440px, 100vw); z-index: 55; display: none; }
+    body[data-sheet="true"] #dock { display: block; animation: sheetUp .3s cubic-bezier(.2,.8,.2,1); }
+    @keyframes sheetUp { from { translate: 0 100%; } to { translate: 0 0; } }
+    @media (prefers-reduced-motion: reduce) { body[data-sheet="true"] #dock { animation: none; } }
+    #panel { display: flex; flex-direction: column; gap: 12px; padding: 4px 12px calc(12px + env(safe-area-inset-bottom)); border-radius: 12px 12px 0 0; max-height: 62dvh; overflow-y: auto; }
+    .head { display: flex; align-items: center; justify-content: space-between; min-height: 44px; font-weight: 600; }
+    .head button { width: 44px; padding: 0; display: flex; align-items: center; justify-content: center; background: transparent; }
+    #again, #again:hover { background: var(--accent); color: #fff; font-weight: 600; flex: none; }
+    .group { display: flex; flex-direction: column; gap: 6px; }
+    .label { color: var(--muted); font-size: 13px; }
+    .pills { display: flex; gap: 4px; }
+    .pills button { flex: 1; min-width: 0; padding: 0 4px; }
+    #choices { display: flex; flex-direction: column; gap: 12px; }
+    .row { display: flex; flex-wrap: wrap; gap: 4px; } .row button { flex: 1; }
+    #beePollen { position: fixed; top: calc(10px + env(safe-area-inset-top)); left: max(12px, env(safe-area-inset-left)); z-index: 50; min-width: 116px; max-width: calc(100vw - 24px); padding: 7px 10px; pointer-events: none; font-size: 12px; line-height: 1.4; font-variant-numeric: tabular-nums; }
+    #beePollen:not([hidden]) { display: grid; gap: 4px; }
+    #beePollenStatus { font-weight: 600; }
+    #beePollenProgress { width: 100%; height: 5px; accent-color: var(--accent); }
+    #beePollenFlower { color: var(--muted); }
+    body[data-focusbox="true"] #beePollen, body[data-look="true"] #beePollen { display: none; }
+    #name, #stats, #hint { color: var(--muted); font-size: 13px; font-variant-numeric: tabular-nums; }
+    #info { display: flex; flex-direction: column; gap: 2px; }
+    @media (pointer: coarse) { #hint { display: none; } }
+    body[data-mode="bee"] #paint, body[data-mode="bee"] #brushes, #brushes { display: none !important; }
+    /* Hide (in Menu, or M on the keyboard) leaves only a faint Show button */
+    #hideBtn { display: none; position: fixed; right: 12px; top: calc(10px + env(safe-area-inset-top)); z-index: 52; opacity: .6; box-shadow: var(--shadow); }
+    body[data-bare="true"] #hideBtn { display: block; }
+    body[data-bare="true"] > *:not(#view):not(#hideBtn):not(script) { display: none !important; }
+    /* Dev: wind, toon, shadows and lens settings */
+    #look { display: none; position: fixed; right: 8px; top: calc(8px + env(safe-area-inset-top)); z-index: 51; flex-direction: column; gap: 10px; padding: 4px 12px 12px; width: min(440px, calc(100vw - 16px)); max-height: calc(100dvh - 100px); overflow-y: auto; }
+    body[data-look="true"] #look { display: flex; }
+    #look > * { flex: none; }
+    #toon { display: grid; grid-template-columns: repeat(3, 1fr); }
+    .sliders { display: flex; flex-direction: column; gap: 6px; }
+    .slider { flex: 1; display: flex; flex-direction: column; gap: 4px; }
+    .slider .label { display: flex; justify-content: space-between; }
+    .slider input { width: 100%; height: 32px; accent-color: var(--accent); }
+    body[data-sliders="false"] #toneSliders { opacity: .4; pointer-events: none; }
+    body[data-focus="false"] :is(#blurBox, #depthBox) { opacity: .4; pointer-events: none; }
+    /* Focus: a small box just above the bar, so the picture stays in view */
+    #focusBox { display: none; position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(86px + env(safe-area-inset-bottom)); width: min(440px, calc(100vw - 16px)); z-index: 51; flex-direction: column; gap: 10px; padding: 12px; }
+    body[data-focusbox="true"] #focusBox { display: flex; }
+    #beeFocusTarget { color: var(--muted); font-size: 12px; }
+    body[data-sheet="true"] #focusBox, body[data-sheet="true"] #look { display: none; }
+    #focusRing { position: fixed; width: 44px; height: 44px; margin: -22px 0 0 -22px; border: 2px solid #fff; border-radius: 50%; box-shadow: 0 0 0 1px var(--accent); pointer-events: none; z-index: 40; opacity: 0; }
+    #focusRing[data-on="true"] { animation: focusTap 0.6s ease-out; }
+    @keyframes focusTap { from { opacity: 1; transform: scale(0.6); } to { opacity: 0; transform: scale(1); } }
+    @media (prefers-reduced-motion: reduce) { #focusRing[data-on="true"] { animation: none; } }
+  </style>
+  <script type="module" crossorigin src="./assets/bee-CZlUwzbF.js"></script>
+</head>
+<!-- Bee Flight: the Meadow Generator page in bee mode (owner 2026-12-03 'become a bee, like flight control, and fly low, above flowers'). Same code: src/demo/generator.ts. -->
+<body data-mode="bee">
+  <div id="view"></div>
+  <div id="beePollen" class="box" hidden>
+    <div id="beePollenStatus" role="status" aria-atomic="true">Pollen · 0 / 10</div>
+    <progress id="beePollenProgress" max="10" value="0" aria-label="Flower types collected"></progress>
+    <div id="beePollenFlower" hidden></div>
+  </div>
+  <button id="hideBtn" type="button">Show</button>
+  <!-- Keep the focus controls beside the view where the player can pick a target. -->
+  <div id="focusBox" class="box">
+    <div class="slider"><span class="label">Focus</span><div class="pills" id="focusMode" role="group" aria-label="Focus"><button type="button" data-value="off" aria-pressed="false">Off</button><button type="button" data-value="auto" aria-pressed="true">Auto</button><button type="button" data-value="macro" aria-pressed="false">Macro</button><button type="button" data-value="target" aria-pressed="false">Target</button></div></div>
+    <p id="beeFocusTarget" role="status" aria-atomic="true" hidden></p>
+  </div>
+  <div id="look" class="box">
+    <div class="head">Dev<button id="lookClose" type="button" aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
+    <span class="label">Toon</span>
+    <div class="pills" id="toon" role="group" aria-label="Toon shader"><button type="button" data-value="classic">Classic</button><button type="button" data-value="soft">Soft</button><button type="button" data-value="cel">Cel</button><button type="button" data-value="off">Off</button><button type="button" data-value="flat">Flat</button><button type="button" data-value="anime">Anime</button><button type="button" data-value="step3">3-Step</button><button type="button" data-value="painted">Painted</button><button type="button" data-value="ghibli">Ghibli</button></div>
+    <div class="sliders" id="toneSliders">
+      <label class="slider"><span class="label">Shading steps <span id="stepValue"></span></span><input id="step" type="range" min="0" max="1" step="0.05"></label>
+      <label class="slider"><span class="label">Edge hardness <span id="hardValue"></span></span><input id="hard" type="range" min="0" max="1" step="0.05"></label>
+    </div>
+    <div class="sliders">
+      <div class="slider"><span class="label">Moving shadows</span><div class="pills" id="beeShadowMode" role="group" aria-label="Moving shadows"><button type="button" data-value="off">Off</button><button type="button" data-value="on">On</button></div></div>
+      <label class="slider" id="blurBox"><span class="label">Blur <span id="blurValue"></span></span><input id="blur" type="range" min="0" max="100" step="5"></label>
+      <label class="slider" id="depthBox"><span class="label">Sharp depth <span id="depthValue"></span></span><input id="depth" type="range" min="2" max="100" step="1"></label>
+    </div>
+    <div class="sliders">
+      <label class="slider"><span class="label">Wind <span id="windValue"></span></span><input id="wind" type="range" min="0" max="2" step="0.05"></label>
+      <label class="slider"><span class="label">Wind from <span id="windDirValue"></span></span><input id="windDir" type="range" min="0" max="355" step="5"></label>
+    </div>
+  </div>
+  <div id="focusRing" aria-hidden="true"></div>
+  <div id="beeCtl" class="box" role="group" aria-label="Bee controls">
+    <button id="beeHover" type="button" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 8h14M8 13h8M10 18h4"/></svg><span>Hover</span></button>
+    <button id="beeFocusBtn" type="button" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M4 8V5a1 1 0 0 1 1-1h3M16 4h3a1 1 0 0 1 1 1v3M20 16v3a1 1 0 0 1-1 1h-3M8 20H5a1 1 0 0 1-1-1v-3"/></svg><span>Focus</span></button>
+    <button id="beeLand" type="button"><svg class="down" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7.5 10.5 12 15l4.5-4.5M5 20h14"/></svg><svg class="up" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V4M7.5 8.5 12 4l4.5 4.5M5 20h14"/></svg><span>Land</span></button>
+    <button id="beePause" type="button" aria-pressed="false"><svg class="stop" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5v14M15 5v14"/></svg><svg class="go" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5l11 7-11 7z"/></svg><span>Pause</span></button>
+    <button id="settingsBtn" type="button" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h9M17 8h3M4 16h3M11 16h9"/><circle cx="15" cy="8" r="2"/><circle cx="9" cy="16" r="2"/></svg><span>Menu</span></button>
+  </div>
+  <div id="dock">
+    <div id="brushes" class="box" role="group" aria-label="Brush"></div>
+    <div id="panel" class="box">
+      <div id="sheetHead" class="head">Menu<button id="close" type="button" aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
+      <button id="again" type="button">New meadow</button>
+      <button id="paint" type="button" aria-pressed="false">Paint</button>
+      <div id="choices">
+        <div class="group">
+          <span class="label">Graphics</span>
+          <div class="pills" id="beeQuality" role="group" aria-label="Graphics">
+            <button type="button" data-value="standard">Standard</button>
+            <button type="button" data-value="lite">Lite</button>
+          </div>
+        </div>
+        <div class="group"><span class="label">Fullness</span><div class="pills" id="full" role="group" aria-label="Fullness"><button type="button" data-value="light">Light</button><button type="button" data-value="normal">Normal</button><button type="button" data-value="full">Full</button></div></div>
+        <div class="group"><span class="label">Time</span><div class="pills" id="time" role="group" aria-label="Time of day"><button type="button" data-value="morning">Morning</button><button type="button" data-value="noon">Noon</button><button type="button" data-value="dusk">Dusk</button><button type="button" data-value="night">Night</button></div></div>
+      </div>
+      <div class="row"><button id="beePollenBtn" type="button" aria-pressed="false">Pollen challenge</button><button id="menuHide" type="button">Hide buttons</button><button id="devBtn" type="button" aria-pressed="false">Dev</button></div>
+      <div id="info"><div id="name"></div><div id="stats"></div><div id="hint"></div></div>
+    </div>
+  </div>
+</body>
+</html>

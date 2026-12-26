@@ -1,0 +1,13 @@
+Bee Flight, by Taekta
+
+3D models (CC-BY-4.0, http://creativecommons.org/licenses/by/4.0/), made smaller for the web:
+* "Flying Bee" by fredbear1211 (https://sketchfab.com/fredbear1211)
+  https://sketchfab.com/3d-models/flying-bee-ba935104d4774583af65828289e8aad5
+* "Animated Flying Fluttering Butterfly Loop" by vmmaniac (https://sketchfab.com/vmmaniac)
+  https://sketchfab.com/3d-models/animated-flying-fluttering-butterfly-loop-c2b6e9655f8e42e3b309cbedee91c5d3
+* "Eurasian Robin ( Free download )" by Nestaeric (https://sketchfab.com/Nestaeric)
+  https://sketchfab.com/3d-models/eurasian-robin-free-download-1fe1c2ba2c854eaca7703cce3c296b57
+
+Sounds (CC0, freesound.org): richwise 815552, bruno.auzet 539174, raoul_slayer 203598
+
+Code: three.js (MIT, https://github.com/mrdoob/three.js)
